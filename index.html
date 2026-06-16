@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Waveshare 2.8C Terminal Hub Pro</title>
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <style>
+        /* 产业级全局暗黑高端磨砂质感初始化 */
+        :root {
+            --bg-canvas: #09090b;
+            --card-bg: rgba(255, 255, 255, 0.03);
+            --text-main: #f4f4f5;
+            --primary: #2563eb;
+            --border-glow: rgba(255,255,255,0.08);
+            --glass-blur: blur(20px);
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg-canvas);
+            color: var(--text-main);
+            margin: 0;
+            padding: 16px;
+            box-sizing: border-box;
+            min-height: 100vh;
+            transition: background 0.5s ease;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* 右上角自由设置背景按钮 (离边缘3mm 严格12px) */
+        .bg-setting-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: var(--glass-blur);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #fff;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            z-index: 100;
+        }
+
+        .bg-drawer {
+            display: none;
+            position: fixed;
+            top: 52px;
+            right: 12px;
+            background: rgba(15, 15, 15, 0.98);
+            backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--border-glow);
+            border-radius: 12px;
+            padding: 12px;
+            z-index: 101;
+            width: 160px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+        }
+        .bg-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
+        .bg-swatch {
+            height: 32px; border-radius: 6px; cursor: pointer; border: 1px solid rgba(255,255,255,0.1);
+            font-size: 10px; display: flex; align-items: center; justify-content: center; font-weight: 500;
+        }
+
+        /* 顶部 1/3：纯英文+大“+”号上传窗口 */
+        .top-upload-section {
+            height: 28vh;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 35px;
+        }
+        .upload-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-glow);
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .upload-card:hover {
+            border-color: var(--primary);
+            background: rgba(37, 99, 235, 0.05);
+            box-shadow: 0 0 20px rgba(37, 99, 235, 0.15);
+        }
+        .upload-card .plus-icon {
+            font-size: 36px;
+            font-weight: 300;
+            color: rgba(255,255,255,0.6);
+            margin-bottom: 4px;
+            transition: color 0.3s;
+        }
+        .upload-card:hover .plus-icon { color: var(--primary); }
+        .upload-card p {
+            margin: 0;
+            font-size: 11px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            font-weight: 600;
+            opacity: 0.5;
+        }
+        .upload-card input[type="file"] { display: none; }
+
+        /* 下半部分 2/3：纯动效无字 4列瀑布案例网格 */
+        .bottom-gallery-section {
+            height: 54vh;
+            margin-top: 20px;
+            background: rgba(255,255,255,0.01);
+            border: 1px solid rgba(255,255,255,0.02);
+            border-radius: 20px;
+            padding: 14px;
+            box-sizing: border-box;
+        }
+        .grid-4-columns {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            height: 100%;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .grid-4-columns::-webkit-scrollbar { width: 4px; }
+        .grid-4-columns::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+        
+        /* 16种不同的网页出场动效矩阵渲染器容器 */
+        .gif-item {
+            background: #141416;
+            border-radius: 12px;
+            overflow: hidden;
+            aspect-ratio: 1;
+            border: 1px solid rgba(255,255,255,0.04);
+            position: relative;
+        }
+        .gif-item canvas { width: 100%; height: 100%; object-fit: cover; }
+
+        /* ================== 网络上主流的各种高级动态展示特效库 (CSS3) ================== */
+        .fx-pulse { animation: fxPulse 2s infinite ease-in-out; }
+        @keyframes fxPulse { 0%, 100% { transform: scale(1); opacity:0.9; } 50% { transform: scale(0.94); opacity:1; } }
+
+        .fx-hue-rotate { animation: fxHue 4s infinite linear; }
+        @keyframes fxHue { 0% { filter: hue-rotate(0deg); } 100% { filter: hue-rotate(360deg); } }
+
+        .fx-blur-in { animation: fxBlurIn 1.5s infinite alternate ease-in-out; }
+        @keyframes fxBlurIn { 0% { filter: blur(0px); } 100% { filter: blur(4px); } }
+
+        .fx-spin { animation: fxSpin 8s infinite linear; }
+        @keyframes fxSpin { 100% { transform: rotate(360deg); } }
+
+        .fx-flip { animation: fxFlip 3s infinite ease-in-out; }
+        @keyframes fxFlip { 0%, 100% { transform: rotateY(0deg); } 50% { transform: rotateY(180deg); } }
+
+        .fx-glitch { animation: fxGlitch 1s infinite alternate step-end; }
+        @keyframes fxGlitch { 0% { transform: translate(0); filter: contrast(1); } 50% { transform: translate(1px, -1px); filter: contrast(1.4); } 100% { transform: translate(-1px, 1px); } }
+
+        .fx-breath { animation: fxBreath 2.5s infinite ease-in-out; }
+        @keyframes fxBreath { 0%, 100% { box-shadow: 0 0 2px var(--primary); } 50% { box-shadow: 0 0 15px var(--primary); } }
+
+        .fx-float { animation: fxFloat 3s infinite ease-in-out; }
+        @keyframes fxFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+        /* 独一无二分布式开放化分享端二维码吊顶面板 */
+        .share-header {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid var(--border-glow);
+            padding: 10px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 11px;
+        }
+        #mini-qr { background: #fff; padding: 3px; border-radius: 4px; display: inline-block; }
+
+        /* 底部控制入口固定层 */
+        .nav-footer { position: fixed; bottom: 12px; left:0; width:100%; display:flex; justify-content:center; pointer-events:none; }
+        .mix-btn {
+            background: #fff; color: #000; border: none; padding: 12px 30px; border-radius: 30px;
+            font-size: 13px; font-weight: 700; cursor: pointer; pointer-events: auto; box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+        }
+
+        /* 全屏控制子界面层 */
+        .sub-panel { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #000; z-index: 200; padding: 16px; box-sizing: border-box; }
+        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #1f1f23; padding-bottom: 10px; }
+        .close-btn { background: #1c1c1e; border: none; color: white; padding: 6px 14px; border-radius: 20px; font-size: 12px; }
+        .control-group { background: #1c1c1e; border-radius: 14px; padding: 14px; margin-bottom: 10px; }
+        .control-group label { display: block; font-size: 12px; margin-bottom: 8px; color: #a1a1aa; }
+        .preview-box { width: 220px; height: 220px; border-radius: 50%; margin: 30px auto; overflow: hidden; position: relative; background: #111; border: 2px solid #27272a; }
+        .preview-content { width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; }
+        .trans-zoom { animation: zoomCenter 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes zoomCenter { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        .trans-fade-out { animation: fadeOutEffect 0.5s ease forwards; }
+        @keyframes fadeOutEffect { 0% { opacity: 1; } 100% { opacity: 0; } }
+    </style>
+</head>
+<body id="body-ctx">
+
+    <div class="share-header">
+        <div>
+            <div style="font-weight:700; color:#fff;">🌐 SHARED LIVE CONTROL MODE</div>
+            <div style="opacity:0.5; font-size:10px; margin-top:2px;" id="dev-url-txt">Generating dynamic link...</div>
+        </div>
+        <div id="mini-qr"></div>
+    </div>
+
+    <button class="bg-setting-btn" onclick="toggleBgDrawer()">🎨 BACKGROUND</button>
+    <div class="bg-drawer" id="bgDrawer">
+        <div class="bg-grid">
+            <div class="bg-swatch" style="background:#09090b; color:#fff;" onclick="setSystemBg('#09090b')">磨砂黑</div>
+            <div class="bg-swatch" style="background:#ec4899;" onclick="setSystemBg('#ec4899')">粉色</div>
+            <div class="bg-swatch" style="background:#000000; color:#fff;" onclick="setSystemBg('#000000')">黑色</div>
+            <div class="bg-swatch" style="background:#ffffff; color:#000;" onclick="setSystemBg('#ffffff')">白色</div>
+            <div class="bg-swatch" style="background:#22c55e;" onclick="setSystemBg('#22c55e')">绿色</div>
+            <div class="bg-swatch" style="background:#0ea5e9;" onclick="setSystemBg('#0ea5e9')">淡蓝</div>
+            <div class="bg-swatch" style="background:#71717a;" onclick="setSystemBg('#71717a')">灰色</div>
+            <div class="bg-swatch" style="background:#27272a;" onclick="triggerCustomBg()">CUSTOM</div>
+        </div>
+        <input type="file" id="custom-bg-file" accept="image/*" style="display:none;" onchange="loadCustomBg(this)">
+    </div>
+
+    <div class="top-upload-section">
+        <div class="upload-card" onclick="document.getElementById('pick-img').click()">
+            <div class="plus-icon">+</div>
+            <p>IMAGE</p>
+            <input type="file" id="pick-img" accept="image/*" onchange="handleMediaCrop(this, 'IMAGE')">
+        </div>
+        <div class="upload-card" onclick="document.getElementById('pick-vid').click()">
+            <div class="plus-icon">+</div>
+            <p>VIDEO</p>
+            <input type="file" id="pick-vid" accept="video/*" onchange="handleMediaCrop(this, 'VIDEO')">
+        </div>
+        <div class="upload-card" onclick="document.getElementById('pick-gif').click()">
+            <div class="plus-icon">+</div>
+            <p>GIF</p>
+            <input type="file" id="pick-gif" accept="image/gif" onchange="handleMediaCrop(this, 'GIF')">
+        </div>
+    </div>
+
+    <div class="bottom-gallery-section">
+        <div class="grid-4-columns" id="preset-gallery">
+            </div>
+    </div>
+
+    <div class="nav-footer">
+        <button class="mix-btn" onclick="openSubPanel()">MIX MATRIX CENTER</button>
+    </div>
+
+    <div class="sub-panel" id="subPanel">
+        <div class="panel-header">
+            <h3 style="margin:0; font-size:15px;">🎛️ DISTRIBUTED MATRIX POOL</h3>
+            <button class="close-btn" onclick="closeSubPanel()">EXIT</button>
+        </div>
+        <div class="control-group">
+            <label>IMAGE INTERVAL: <strong id="lbl-img">4</strong>s</label>
+            <input type="range" id="interval-img" min="0" max="30" value="4" oninput="document.getElementById('lbl-img').innerText=this.value">
+        </div>
+        <div class="control-group">
+            <label>VIDEO INTERVAL: <strong id="lbl-vid">8</strong>s</label>
+            <input type="range" id="interval-vid" min="0" max="30" value="8" oninput="document.getElementById('lbl-vid').innerText=this.value">
+        </div>
+        <div class="control-group">
+            <label>GIF INTERVAL: <strong id="lbl-gif">4</strong>s</label>
+            <input type="range" id="interval-gif" min="0" max="30" value="4" oninput="document.getElementById('lbl-gif').innerText=this.value">
+        </div>
+        <button onclick="executeMixedMatrixLoop()" style="width:100%; background:#2563eb; color:white; border:none; padding:12px; border-radius:25px; font-weight:700;">LAUNCH MATRIX MATRIX</button>
+
+        <div class="preview-box">
+            <img class="preview-content" id="p-render" src="" style="display:none;">
+            <video class="preview-content" id="p-video" src="" style="display:none;" muted></video>
+        </div>
+    </div>
+
+    <canvas id="crop-canvas" width="480" height="480" style="display:none;"></canvas>
+
+    <script>
+        let ws;
+        let mixQueue = [];
+        let queueIndex = 0;
+        let mixTimer = null;
+        let deviceID = "";
+
+        // 开放性扩展：初始化独一无二的分发控制特征网址句柄
+        function setupDistributedSharing() {
+            const urlParams = new URLSearchParams(window.location.search);
+            // 如果网址不包含特征ID，随机生成一个产业级独占指纹密匙
+            if(!urlParams.has('device')) {
+                deviceID = "dev_" + Math.random().toString(36).substring(2, 9);
+                urlParams.set('device', deviceID);
+                window.history.replaceState({}, '', window.location.pathname + '?' + urlParams.toString());
+            } else {
+                deviceID = urlParams.get('device');
+            }
+            
+            const uniqueShareUrl = window.location.href;
+            document.getElementById("dev-url-txt").innerText = uniqueShareUrl;
+            
+            // 将独一无二的控制网址生成顶部常驻二维码，供任意其他手机/电脑扫码介入
+            new QRCode(document.getElementById("mini-qr"), { text: uniqueShareUrl, width: 45, height: 45 });
+        }
+
+        function initSockets() {
+            // 本地AP直连网关
+            ws = new WebSocket(`ws://192.168.4.1:81/`);
+            ws.binaryType = "arraybuffer";
+            ws.onclose = () => setTimeout(initSockets, 2000);
+        }
+
+        function toggleBgDrawer() {
+            const d = document.getElementById("bgDrawer");
+            d.style.display = d.style.display === "block" ? "none" : "block";
+        }
+        function setSystemBg(color) {
+            document.getElementById("body-ctx").style.backgroundImage = "none";
+            document.getElementById("body-ctx").style.backgroundColor = color;
+            toggleBgDrawer();
+        }
+        function triggerCustomBg() { document.getElementById("custom-bg-file").click(); }
+        function loadCustomBg(input) {
+            const file = input.files[0];
+            if(file) {
+                const r = new FileReader();
+                r.onload = (e) => {
+                    document.getElementById("body-ctx").style.backgroundImage = `url(${e.target.result})`;
+                    document.getElementById("body-ctx").style.backgroundSize = "cover";
+                    toggleBgDrawer();
+                };
+                r.readAsDataURL(file);
+            }
+        }
+
+        // 高级渲染：根据要求生成纯图案无文字、具备16种各异网上流行出场特效的动态卡片
+        function generateAdvancedPresetGallery() {
+            const container = document.getElementById("preset-gallery");
+            // 定义网上常用的炫酷前端视觉样式特效数组映射
+            const fxEffects = [
+                'fx-pulse', 'fx-hue-rotate', 'fx-blur-in', 'fx-spin', 
+                'fx-flip', 'fx-glitch', 'fx-breath', 'fx-float',
+                'fx-pulse', 'fx-hue-rotate', 'fx-blur-in', 'fx-spin', 
+                'fx-flip', 'fx-glitch', 'fx-breath', 'fx-float'
+            ];
+
+            for(let i=0; i<16; i++) {
+                const item = document.createElement("div");
+                item.className = "gif-item";
+                
+                const canvas = document.createElement("canvas");
+                canvas.width = 120; canvas.height = 120;
+                // 添加独特的特定特效样式类
+                canvas.className = fxEffects[i];
+                item.appendChild(canvas);
+                container.appendChild(item);
+
+                // 通过动态色彩粒子网络生成类似官方GIF的高画质图案
+                const ctx = canvas.getContext('2d');
+                drawDynamicFluidPattern(ctx, i);
+            }
+        }
+
+        // 用动态 Canvas 矩阵算法直接替代传统静态图，渲染出超高饱度的动态图案流
+        function drawDynamicFluidPattern(ctx, index) {
+            let step = 0;
+            function renderLoop() {
+                ctx.clearRect(0,0,120,120);
+                ctx.save();
+                ctx.translate(60,60);
+                
+                // 依据不同的通道索引生成完全不同的复杂数学几何动态轨迹 (模拟高拟真GIF动效)
+                if(index % 4 === 0) {
+                    ctx.rotate(step * 0.02);
+                    for(let i=0; i<6; i++) {
+                        ctx.fillStyle = `rgba(37, 99, 235, ${0.2 + i*0.1})`;
+                        ctx.fillRect(-25, -25, 50, 50);
+                        ctx.rotate(Math.PI / 3);
+                    }
+                } else if(index % 4 === 1) {
+                    let r = 25 + Math.sin(step * 0.05) * 10;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r, 0, Math.PI * 2);
+                    let grad = ctx.createRadialGradient(0,0,1, 0,0,r);
+                    grad.addColorStop(0, '#ec4899');
+                    grad.addColorStop(1, 'transparent');
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+                } else if(index % 4 === 2) {
+                    ctx.strokeStyle = '#22c55e';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    for(let j=0; j<8; j++) {
+                        let len = 20 + Math.cos(step * 0.1 + j) * 8;
+                        ctx.lineTo(Math.cos(j) * len, Math.sin(j) * len);
+                    }
+                    ctx.closePath();
+                    ctx.stroke();
+                } else {
+                    ctx.rotate(-step * 0.04);
+                    ctx.fillStyle = '#0ea5e9';
+                    ctx.font = "24px sans-serif";
+                    ctx.fillText("✦", -12, 8);
+                }
+                ctx.restore();
+                step++;
+                requestAnimationFrame(renderLoop);
+            }
+            renderLoop();
+        }
+
+        function handleMediaCrop(input, type) {
+            const file = input.files[0];
+            if (!file) return;
+            const canvas = document.getElementById("crop-canvas");
+            const ctx = canvas.getContext("2d");
+
+            if (type === 'IMAGE' || type === 'GIF') {
+                const img = new Image();
+                img.onload = function() {
+                    let side = Math.min(img.width, img.height);
+                    let sx = (img.width - side) / 2; let sy = (img.height - side) / 2;
+                    ctx.clearRect(0,0,480,480);
+                    ctx.drawImage(img, sx, sy, side, side, 0, 0, 480, 480);
+                    canvas.toBlob((blob) => {
+                        blob.arrayBuffer().then(buf => {
+                            mixQueue.push({ type: type, raw: buf });
+                            alert(`${type} Cropped & Added to Shared Loop!`);
+                        });
+                    }, 'image/jpeg', 0.6);
+                };
+                img.src = URL.createObjectURL(file);
+            } else if (type === 'VIDEO') {
+                const video = document.createElement('video');
+                video.src = URL.createObjectURL(file); video.muted = true; video.play();
+                video.onloadeddata = () => {
+                    setTimeout(() => {
+                        let side = Math.min(video.videoWidth, video.videoHeight);
+                        let sx = (video.videoWidth - side) / 2; let sy = (video.videoHeight - side) / 2;
+                        ctx.drawImage(video, sx, sy, side, side, 0, 0, 480, 480);
+                        canvas.toBlob((blob) => {
+                            blob.arrayBuffer().then(buf => {
+                                mixQueue.push({ type: 'VIDEO', raw: buf });
+                                alert("Video Frame Cropped & Pushed!");
+                                video.pause();
+                            });
+                        }, 'image/jpeg', 0.6);
+                    }, 500);
+                };
+            }
+        }
+
+        function openSubPanel() { document.getElementById("subPanel").style.display = "block"; }
+        function closeSubPanel() { document.getElementById("subPanel").style.display = "none"; if(mixTimer) clearTimeout(mixTimer); }
+
+        function executeMixedMatrixLoop() {
+            if(mixQueue.length === 0) { alert("Matrix Pool empty! Please upload content first."); return; }
+            if(mixTimer) clearTimeout(mixTimer);
+            loopMatrixStep();
+        }
+
+        function loopMatrixStep() {
+            if(queueIndex >= mixQueue.length) queueIndex = 0;
+            const item = mixQueue[queueIndex];
+            const pImg = document.getElementById("p-render");
+            const pVid = document.getElementById("p-video");
+            
+            pImg.className = "preview-content"; pVid.className = "preview-content";
+            let delayTime = 3000;
+
+            if (item.type === 'IMAGE') {
+                pVid.style.display = "none"; pImg.style.display = "block";
+                pImg.src = URL.createObjectURL(new Blob([item.raw]));
+                pImg.classList.add("trans-zoom"); // 中心放大转场
+                pushBinaryChannel(0x02, item.raw);
+                delayTime = parseInt(document.getElementById("interval-img").value) * 1000;
+            } else if (item.type === 'VIDEO') {
+                pImg.style.display = "none"; pVid.style.display = "block";
+                pVid.src = URL.createObjectURL(new Blob([item.raw])); pVid.play();
+                pushBinaryChannel(0x04, item.raw);
+                let userDelay = parseInt(document.getElementById("interval-vid").value) * 1000;
+                setTimeout(() => { pVid.classList.add("trans-fade-out"); }, Math.max(100, userDelay - 500)); // 淡出转场
+                delayTime = userDelay;
+            } else if (item.type === 'GIF') {
+                pVid.style.display = "none"; pImg.style.display = "block";
+                pImg.src = URL.createObjectURL(new Blob([item.raw])); // 直接硬切转场
+                pushBinaryChannel(0x02, item.raw);
+                delayTime = parseInt(document.getElementById("interval-gif").value) * 1000;
+            }
+
+            queueIndex++;
+            mixTimer = setTimeout(loopMatrixStep, delayTime === 0 ? 1000 : delayTime);
+        }
+
+        function pushBinaryChannel(tag, buffer) {
+            if (!ws || ws.readyState !== WebSocket.OPEN) return;
+            const out = new Uint8Array(buffer.byteLength + 1);
+            out[0] = tag; out.set(new Uint8Array(buffer), 1);
+            ws.send(out.buffer);
+        }
+
+        window.onload = () => {
+            setupDistributedSharing();
+            initSockets();
+            generateAdvancedPresetGallery();
+        };
+    </script>
+</body>
+</html>
